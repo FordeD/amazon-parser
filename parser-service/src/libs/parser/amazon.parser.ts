@@ -1,8 +1,6 @@
 import { ParsedCategoryPage, ParsedProduct, ParsedReview, ParsedSeller } from '@libs/types';
 import * as cheerio from 'cheerio';
 
-type CheerioAPI = cheerio.CheerioAPI;
-
 export class AmazonParser {
   parseCategoryPage(html: string, baseUrl: string): ParsedCategoryPage {
     const $ = cheerio.load(html);
