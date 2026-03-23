@@ -4,7 +4,7 @@ import { PrismaService } from '@libs/prisma/prisma.service';
 import { ProductRepository } from '@libs/repositories/product.repository';
 import { ReviewRepository } from '@libs/repositories/review.repository';
 import { SellerRepository } from '@libs/repositories/seller.repository';
-import { ParseJobMessage } from '@libs/types';
+import { ParseJobMessage, ParseJobStatus } from '@libs/types';
 import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
@@ -29,7 +29,7 @@ export class ParserService {
     // Update job status for api
     await this.prisma.parseJob.update({
       where: { id: jobId },
-      data: { status: 'RUNNING', startedAt: new Date() },
+      data: { status: ParseJobStatus.RUNNING, startedAt: new Date() },
     });
 
     // Get or create category for table links
@@ -88,7 +88,7 @@ export class ParserService {
       await this.prisma.parseJob.update({
         where: { id: jobId },
         data: {
-          status: 'COMPLETED',
+          status: ParseJobStatus.COMPLETED,
           completedAt: new Date(),
           productsFound: productsParsed,
           productsParsed,
@@ -101,7 +101,11 @@ export class ParserService {
       // Commit failure status of job
       await this.prisma.parseJob.update({
         where: { id: jobId },
-        data: { status: 'FAILED', errorMessage: error.message, completedAt: new Date() },
+        data: {
+          status: ParseJobStatus.FAILED,
+          errorMessage: error.message,
+          completedAt: new Date(),
+        },
       });
       this.logger.error(`Parsing failed: ${error.message} (job: ${jobId})`);
       throw error;

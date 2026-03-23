@@ -1,5 +1,5 @@
 import { PrismaService } from '@libs/prisma/prisma.service';
-import { CreateParseJobDto } from '@libs/types';
+import { CreateParseJobDto, ParseJobStatus } from '@libs/types';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -11,7 +11,7 @@ export class ParseJobRepository {
       data: {
         name: data.name,
         categoryId: data.categoryId,
-        status: 'PENDING',
+        status: ParseJobStatus.PENDING,
         config: data.config,
       },
     });
@@ -22,10 +22,6 @@ export class ParseJobRepository {
       where: { id },
       include: {
         category: true,
-        parseRuns: {
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-        },
       },
     });
   }
@@ -38,10 +34,10 @@ export class ParseJobRepository {
     });
   }
 
-  async updateStatus(id: string, status: string) {
+  async updateStatus(id: string, status: ParseJobStatus) {
     return this.prisma.parseJob.update({
       where: { id },
-      data: { status: status as any },
+      data: { status },
     });
   }
 }

@@ -1,8 +1,9 @@
 import { CategoryService } from '@libs/domain/categories/category.service';
 import { RabbitService } from '@libs/rabbit/rabbit.service';
 import { ParseJobRepository } from '@libs/repositories/parse-job.repository';
-import { ParseJobDto, ParseJobMessage } from '@libs/types';
+import { ParseJobDto, ParseJobMessage, ParseJobResult } from '@libs/types';
 import { Injectable } from '@nestjs/common';
+import { ParseJobStatus } from '@prisma/client';
 
 @Injectable()
 export class ParseJobsService {
@@ -14,13 +15,7 @@ export class ParseJobsService {
     private categoryService: CategoryService,
   ) {}
 
-  async createParseJob(dto: ParseJobDto): Promise<{
-    jobId: string;
-    categorySlug: string;
-    status: string;
-    maxProducts: number;
-    maxReviewsPerProduct: number;
-  }> {
+  async createParseJob(dto: ParseJobDto): Promise<ParseJobResult> {
     const category = await this.categoryService.findOrCreate({
       name: dto.category?.toUpperCase() || '',
       slug: `${dto.category}-${dto.subcategory}`,

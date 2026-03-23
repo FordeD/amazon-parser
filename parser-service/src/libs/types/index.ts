@@ -95,3 +95,11 @@ export interface ParserConfig {
   proxyList: string[];
   proxyTimeout: number;
 }
+
+export enum ParseJobStatus {
+  PENDING = 'PENDING',
+  RUNNING = 'RUNNING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED',
+}

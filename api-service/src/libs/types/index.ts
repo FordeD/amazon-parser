@@ -1,3 +1,5 @@
+import { $Enums } from '@prisma/client';
+
 export interface ParseJobMessage {
   jobId: string;
   categorySlug: string;
@@ -20,7 +22,7 @@ export interface CreateParseJobDto {
 export interface ParseJobResult {
   jobId: string;
   categorySlug: string;
-  status: string;
+  status: $Enums.ParseJobStatus;
   maxProducts: number;
   maxReviewsPerProduct: number;
 }
@@ -47,4 +49,12 @@ export interface ParseCategoryDto {
 export interface RabbitMQConfig {
   host: string;
   queue: string;
+}
+
+export enum ParseJobStatus {
+  PENDING = 'PENDING',
+  RUNNING = 'RUNNING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  CANCELLED = 'CANCELLED'
 }

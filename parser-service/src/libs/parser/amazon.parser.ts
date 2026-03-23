@@ -2,18 +2,61 @@ import { ParsedCategoryPage, ParsedProduct, ParsedReview, ParsedSeller } from '@
 import * as cheerio from 'cheerio';
 
 export class AmazonParser {
+  private readonly BASE_URL = 'https://www.amazon.com';
+
+  // Селекторы для парсинга страницы поиска
+  private readonly fetchListProductsFilter =
+    'div[role="listitem"][data-component-type="s-search-result"]';
+  private readonly fetchProductHrefFilter = 'div[data-cy="title-recipe"] > a';
+  private readonly fetchNextPageListProductsFilter =
+    'a.s-pagination-item.s-pagination-next.s-pagination-button.s-pagination-button-accessibility.s-pagination-separator';
+
+  // Селекторы для парсинга страницы продукта
+  private readonly fetchProductTitleFilter = 'span#productTitle';
+  private readonly fetchProductSellerUrl = 'a#bylineInfo';
+  private readonly fetchProductPriceFilters = {
+    whole: 'span.a-price-whole',
+    fraction: 'span.a-price-fraction',
+    symbol: 'span.a-price-symbol',
+  };
+  private readonly fetchProductFeaturesFilter =
+    '#feature-bullets ul li, #feature-bullets .a-list-item';
+  private readonly fetchProductSpecificationsFilter =
+    'div#productDetails_expanderTables_depthLeftSections, div#productDetails_expanderTables_depthRightSections';
+  private readonly fetchProductRating = 'span.a-declarative > a > span.a-size-small.a-color-base';
+  private readonly fetchProductReviewsLink = 'a[data-hook="see-all-reviews-link-foot"]';
+  private readonly fetchProductMainImage = '#imgTagWrapperId img';
+  private readonly fetchProductLandingImage = '#landingImage';
+  private readonly fetchProductAviability = '#availability span';
+
+  // Селекторы для парсинга страницы продавца
+  private readonly fetchSellerName = 'ol.Breadcrumbs__breadcrumbListItem__A2w9q > li > a > span';
+
+  // Селекторы для парсинга страницы отзывов
+  private readonly fetchReviewElements = 'li[data-hook="review"]';
+  private readonly fetchReviewItem = '[data-hook="review"]';
+  private readonly fetchReviewItemAlt = '.review.aok-relative';
+  private readonly fetchReviewAuthorName = '.a-profile .a-profile-content .a-profile-name';
+  private readonly fetchReviewAuthorNameAlt = '[data-hook="review-author"] a span, [data-hook="review-author"] span';
+  private readonly fetchReviewRating = '[data-hook="review-star-rating"] .a-icon-alt, [data-hook="review-rating"] .a-icon-alt';
+  private readonly fetchReviewRatingAlt = '.a-icon-star .a-icon-alt';
+  private readonly fetchReviewDate = '[data-hook="review-date"]';
+  private readonly fetchReviewDateAlt = '.review-date';
+  private readonly fetchReviewText = '[data-hook="review-body"] > span';
+  private readonly fetchReviewTextAlt = '.review-text, .review-text-content';
+  private readonly fetchHelpfulVotes = '[data-hook="helpful-vote-statement"]';
+  private readonly fetchVerifiedPurchase = '[data-hook="avp-badge"]';
+
   parseCategoryPage(html: string, baseUrl: string): ParsedCategoryPage {
     const $ = cheerio.load(html);
     const products: { asin: string; url: string }[] = [];
 
-    $('div[role="listitem"][data-component-type="s-search-result"]').each((_, element) => {
+    $(this.fetchListProductsFilter).each((_, element) => {
       const $el = $(element);
       const asin = $el.attr('data-asin');
-      
       if (!asin || asin.length !== 10 || !/^[A-Z0-9]{10}$/.test(asin)) return;
 
-      let href = $el.find('div[data-cy="title-recipe"] > a').first().attr('href');
-      
+      let href = $el.find(this.fetchProductHrefFilter).first().attr('href');
       if (!href) {
         const links = $el.find(`a[href*="/dp/${asin}/"]`);
         if (links.length > 0) href = links.first().attr('href');
@@ -21,13 +64,15 @@ export class AmazonParser {
 
       if (!href) href = `/dp/${asin}`;
 
-      const url = href.startsWith('http') ? href : `https://www.amazon.com${href}`;
+      const url = href.startsWith('http') ? href : `${this.BASE_URL}${href}`;
       products.push({ asin, url });
     });
 
-    const nextPage = $('a.s-pagination-item.s-pagination-next.s-pagination-button.s-pagination-button-accessibility.s-pagination-separator').attr('href');
+    const nextPage = $(this.fetchNextPageListProductsFilter).attr('href');
     const nextPageUrl = nextPage
-      ? nextPage.startsWith('http') ? nextPage : `https://www.amazon.com${nextPage}`
+      ? nextPage.startsWith('http')
+        ? nextPage
+        : `${this.BASE_URL}${nextPage}`
       : undefined;
 
     return { products, nextPageUrl };
@@ -41,33 +86,35 @@ export class AmazonParser {
     if (!asin) return null;
 
     // Title
-    const title = $('span#productTitle').first().text().trim();
+    const title = $(this.fetchProductTitleFilter).first().text().trim();
     if (!title) return null;
 
-    // Seller URL (без имени)
-    const sellerLink = $('a#bylineInfo').attr('href');
-    const sellerUrl = sellerLink 
-      ? sellerLink.startsWith('http') ? sellerLink : `https://www.amazon.com${sellerLink}`
+    // Seller URL
+    const sellerLink = $(this.fetchProductSellerUrl).attr('href');
+    const sellerUrl = sellerLink
+      ? sellerLink.startsWith('http')
+        ? sellerLink
+        : `${this.BASE_URL}${sellerLink}`
       : undefined;
 
     // Price
     let currentPrice: number | undefined;
     let currency = 'USD';
-    
-    const priceWhole = $('span.a-price-whole').first().text().trim();
-    const priceFraction = $('span.a-price-fraction').first().text().trim();
-    const priceSymbol = $('span.a-price-symbol').first().text().trim();
-    
+
+    const priceWhole = $(this.fetchProductPriceFilters.whole).first().text().trim();
+    const priceFraction = $(this.fetchProductPriceFilters.fraction).first().text().trim();
+    const priceSymbol = $(this.fetchProductPriceFilters.symbol).first().text().trim();
+
     if (priceWhole) {
       const whole = parseInt(priceWhole.replace(/[^0-9]/g, ''), 10);
       const fraction = priceFraction ? parseInt(priceFraction.replace(/[^0-9]/g, ''), 10) : 0;
-      currentPrice = whole + (fraction / 100);
+      currentPrice = parseFloat(`${whole}.${fraction}`);
     }
     if (priceSymbol) currency = priceSymbol;
 
     // Features - с удалением дубликатов
     const featuresSet = new Set<string>();
-    $('#feature-bullets ul li, #feature-bullets .a-list-item').each((_, li) => {
+    $(this.fetchProductFeaturesFilter).each((_, li) => {
       const text = $(li).text().trim();
       if (text && !featuresSet.has(text)) {
         featuresSet.add(text);
@@ -80,59 +127,55 @@ export class AmazonParser {
 
     // Specifications - только чистые данные без JavaScript
     const specifications: Record<string, string> = {};
-    $('div#productDetails_expanderTables_depthLeftSections, div#productDetails_expanderTables_depthRightSections')
+    $(this.fetchProductSpecificationsFilter)
       .find('> div > div > div > table tr')
       .each((_, row) => {
         const $row = $(row);
         const key = $row.find('th').first().text().trim();
         let value = $row.find('td').first().text().trim();
-        
-        // Пропускаем поля с JavaScript или мусором
         if (!key || !value) return;
-        if (value.includes('P.when(') || value.includes('function(') || value.includes('ue.count')) return;
+        if (value.includes('P.when(') || value.includes('function(') || value.includes('ue.count'))
+          return;
         if (key === 'Customer Reviews' && value.includes('var dpAcr')) return;
-        
-        // Очищаем Customer Reviews - оставляем только рейтинг
+
         if (key === 'Customer Reviews') {
           const ratingMatch = value.match(/^([\d.]+)\s/);
           if (ratingMatch) {
             value = ratingMatch[1];
           } else {
-            return; // Пропускаем если не удалось извлечь рейтинг
+            return;
           }
         }
-        
-        // Пропускаем слишком длинные значения (вероятно мусор)
         if (value.length > 500) return;
-        
         specifications[key] = this.cleanHtml(value);
       });
 
     // Rating
-    const ratingText = $('span.a-declarative > a > span.a-size-small.a-color-base').first().text().trim();
+    const ratingText = $(this.fetchProductRating).first().text().trim();
     const avgRating = ratingText ? parseFloat(ratingText.match(/([0-9.]+)/)?.[1] || '') : undefined;
 
     // Reviews count
-    const reviewsLink = $('a[data-hook="see-all-reviews-link-foot"]').first().attr('href');
-    const reviewsTotal = reviewsLink 
+    const reviewsLink = $(this.fetchProductReviewsLink).first().attr('href');
+    const reviewsTotal = reviewsLink
       ? parseInt(reviewsLink.match(/([0-9,]+)/)?.[0]?.replace(/,/g, '') || '0', 10)
       : undefined;
 
     // Main image
-    const mainImage = $('#imgTagWrapperId img').attr('src') || $('#landingImage').attr('data-a-dynamic-image');
+    const mainImage =
+      $(this.fetchProductMainImage).attr('src') || $(this.fetchProductLandingImage).attr('data-a-dynamic-image');
 
     // Availability
-    const availabilityText = $('#availability span').first().text().trim();
-    const inStock = !availabilityText || (
-      !availabilityText.toLowerCase().includes('unavailable') && 
-      !availabilityText.toLowerCase().includes('out of stock')
-    );
+    const availabilityText = $(this.fetchProductAviability).first().text().trim();
+    const inStock =
+      !availabilityText ||
+      (!availabilityText.toLowerCase().includes('unavailable') &&
+        !availabilityText.toLowerCase().includes('out of stock'));
 
     return {
       asin,
       title: this.cleanHtml(title),
       description: this.cleanHtml(description),
-      brand: undefined,  // Будет заполнено из Seller
+      brand: undefined, // Будет заполнено из Seller
       sellerUrl,
       currentPrice,
       currency,
@@ -140,7 +183,7 @@ export class AmazonParser {
       reviewsTotal,
       inStock,
       mainImage: mainImage || undefined,
-      features: features.map(f => this.cleanHtml(f)),
+      features: features.map((f) => this.cleanHtml(f)),
       specifications,
       amazonUrl: url,
     };
@@ -148,7 +191,10 @@ export class AmazonParser {
 
   parseSellerPage(html: string): ParsedSeller | null {
     const $ = cheerio.load(html);
-    const sellerName = $('ol.Breadcrumbs__breadcrumbListItem__A2w9q > li > a > span').first().text().trim();
+    const sellerName = $(this.fetchSellerName)
+      .first()
+      .text()
+      .trim();
     if (!sellerName) return null;
     return { name: this.cleanHtml(sellerName), url: '' };
   }
@@ -157,25 +203,30 @@ export class AmazonParser {
     const $ = cheerio.load(html);
     const reviews: ParsedReview[] = [];
 
-    // Try multiple selectors for Amazon reviews (they change frequently)
-    let reviewElements = $('li[data-hook="review"]');
-    console.log(`[AmazonParser] Found ${reviewElements.length} reviews with li[data-hook="review"]`);
-    
-    // Fallback 1: Any element with data-hook="review"
+    let reviewElements = $(this.fetchReviewElements);
+    console.log(
+      `[AmazonParser] Found ${reviewElements.length} reviews with li[data-hook="review"]`,
+    );
+
+    // Main selector
     if (reviewElements.length === 0) {
-      reviewElements = $('[data-hook="review"]');
-      console.log(`[AmazonParser] Found ${reviewElements.length} reviews with [data-hook="review"]`);
+      reviewElements = $(this.fetchReviewItem);
+      console.log(
+        `[AmazonParser] Found ${reviewElements.length} reviews with [data-hook="review"]`,
+      );
     }
-    
-    // Fallback 2: Elements with class "review" and id starting with R (Amazon review ID pattern)
+
+    // Alt selector 2
     if (reviewElements.length === 0) {
-      reviewElements = $('.review.aok-relative').filter((_, el) => {
+      reviewElements = $(this.fetchReviewItemAlt).filter((_, el) => {
         const id = $(el).attr('id');
         return id ? id.startsWith('R') : false;
       });
-      console.log(`[AmazonParser] Found ${reviewElements.length} reviews with .review.aok-relative`);
+      console.log(
+        `[AmazonParser] Found ${reviewElements.length} reviews with .review.aok-relative`,
+      );
     }
-    
+
     reviewElements.each((_, element) => {
       const $el = $(element);
       const review = this.parseReview($el);
@@ -190,29 +241,30 @@ export class AmazonParser {
 
   private parseReview($el: cheerio.Cheerio<any>): ParsedReview | null {
     // Review ID
-    const reviewId = $el.attr('id') || `review_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const reviewId =
+      $el.attr('id') || `review_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-    // Author name: Try multiple selectors
-    let authorName = $el.find('.a-profile .a-profile-content .a-profile-name').first().text().trim();
-    
-    // Fallback: data-hook selector
+    // Author name selector
+    let authorName = $el.find(this.fetchReviewAuthorName).first().text().trim();
+
+    // Author name alt selector
     if (!authorName) {
-      authorName = $el.find('[data-hook="review-author"] a span, [data-hook="review-author"] span').first().text().trim();
+      authorName = $el.find(this.fetchReviewAuthorNameAlt).first().text().trim();
     }
-    
+
     if (!authorName) {
       return null;
     }
 
-    // Rating: Try multiple selectors
+    // Rating selector
     let rating = 0;
-    let ratingElements = $el.find('[data-hook="review-star-rating"] .a-icon-alt');
-    
-    // Fallback: class-based selector
+    let ratingElements = $el.find(this.fetchReviewRating);
+
+    // Rating alt selector
     if (ratingElements.length === 0) {
-      ratingElements = $el.find('.a-icon-star .a-icon-alt');
+      ratingElements = $el.find(this.fetchReviewRatingAlt);
     }
-    
+
     if (ratingElements.length > 0) {
       const ratingText = ratingElements.first().text().trim();
       const ratingMatch = ratingText.match(/([0-9.]+)/);
@@ -221,24 +273,24 @@ export class AmazonParser {
       }
     }
 
-    // Review date: Try multiple selectors
-    let dateText = $el.find('[data-hook="review-date"]').first().text().trim();
-    
-    // Fallback: class-based selector
+    // Review date selector
+    let dateText = $el.find(this.fetchReviewDate).first().text().trim();
+
+    // Review date alt selector
     if (!dateText) {
-      dateText = $el.find('.review-date').first().text().trim();
+      dateText = $el.find(this.fetchReviewDateAlt).first().text().trim();
     }
-    
+
     const reviewDate = this.parseDate(dateText);
 
-    // Review text: Try multiple selectors
-    let reviewTextElements = $el.find('[data-hook="review-body"] > span');
-    
-    // Fallback: class-based selector
+    // Review text selector
+    let reviewTextElements = $el.find(this.fetchReviewText);
+
+    // Review text alt selector
     if (reviewTextElements.length === 0) {
-      reviewTextElements = $el.find('.review-text, .review-text-content').first().find('span');
+      reviewTextElements = $el.find(this.fetchReviewTextAlt).first().find('span');
     }
-    
+
     let body: string | undefined;
     if (reviewTextElements.length > 0) {
       const rawText = reviewTextElements.first().html() || reviewTextElements.first().text();
@@ -250,13 +302,13 @@ export class AmazonParser {
         .trim();
     }
 
-    // Helpful votes: [data-hook="helpful-vote-statement"]
-    const helpfulText = $el.find('[data-hook="helpful-vote-statement"]').first().text().trim();
+    // Helpful votes selector
+    const helpfulText = $el.find(this.fetchHelpfulVotes).first().text().trim();
     const helpfulMatch = helpfulText.match(/([0-9]+)/);
     const helpfulVotes = helpfulMatch ? parseInt(helpfulMatch[1], 10) : 0;
 
-    // Verified purchase: [data-hook="avp-badge"]
-    const verifiedText = $el.find('[data-hook="avp-badge"]').first().text().trim();
+    // Verified purchase selector
+    const verifiedText = $el.find(this.fetchVerifiedPurchase).first().text().trim();
     const verified = verifiedText.toLowerCase().includes('verified');
 
     return {
@@ -272,7 +324,10 @@ export class AmazonParser {
 
   private cleanHtml(text: string): string {
     if (!text) return '';
-    return text.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    return text
+      .replace(/<[^>]*>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
   private parseDate(dateText: string): Date | undefined {

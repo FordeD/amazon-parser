@@ -8,70 +8,55 @@ datasource db {
 }
 
 model Category {
-  id          String    @id @default(cuid())
-  name        String
-  slug        String
-  amazonUrl   String?
-  parentId    String?
-  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children    Category[] @relation("CategoryHierarchy")
-  
-  products    Product[]
-  parseJobs   ParseJob[]
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  amazonUrl String?
+  parentId  String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  parseJobs ParseJob[]
+  products  Product[]
 
-  @@unique([slug])
   @@index([parentId])
   @@index([slug])
   @@map("categories")
 }
 
 model Product {
-  id              String   @id @default(cuid())
-  asin            String
+  id              String         @id @default(cuid())
+  asin            String         @unique
   title           String
-  description     String?  @db.Text
+  description     String?
   brand           String?
   manufacturer    String?
-  
-  // Pricing
-  currentPrice    Decimal? @db.Decimal(10, 2)
-  currency        String   @default("USD")
-  listPrice       Decimal? @db.Decimal(10, 2)
+  currentPrice    Decimal?       @db.Decimal(10, 2)
+  currency        String         @default("USD")
+  listPrice       Decimal?       @db.Decimal(10, 2)
   discountPercent Int?
-  
-  avgRating       Decimal? @db.Decimal(3, 2)
-  ratingsTotal    Int      @default(0)
-  reviewsTotal    Int      @default(0)
-  
+  avgRating       Decimal?       @db.Decimal(3, 2)
+  ratingsTotal    Int            @default(0)
+  reviewsTotal    Int            @default(0)
   inStock         Boolean?
   availability    String?
-  
-  mainImage       String?  @db.Text
+  mainImage       String?
   images          String[]
-  
   categoryId      String?
-  category        Category? @relation(fields: [categoryId], references: [id])
-  
   sellerId        String?
-  seller          Seller? @relation(fields: [sellerId], references: [id])
-  
-  reviews         Review[]
+  amazonUrl       String
+  features        String[]       @default([])
+  specifications  Json?
+  firstSeenAt     DateTime       @default(now())
+  lastParsedAt    DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   priceHistory    PriceHistory[]
-  parseRuns       ProductParseRun[]
-  
-  amazonUrl       String   @db.Text
-  features        String[] @default([])
-  specifications  Json?    @db.JsonB
-  
-  firstSeenAt     DateTime @default(now())
-  lastParsedAt    DateTime @default(now())
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  category        Category?      @relation(fields: [categoryId], references: [id])
+  seller          Seller?        @relation(fields: [sellerId], references: [id])
+  reviews         Review[]
 
-  @@unique([asin])
   @@index([categoryId])
   @@index([sellerId])
   @@index([brand])
@@ -84,48 +69,36 @@ model Product {
 model Seller {
   id           String    @id @default(cuid())
   name         String
-  sellerId     String?
-  amazonUrl    String?   @db.Text
-  
-  rating       Decimal?    @db.Decimal(3, 2)
+  sellerId     String?   @unique
+  amazonUrl    String?
+  rating       Decimal?  @db.Decimal(3, 2)
   ratingsCount Int       @default(0)
-  
-  products     Product[]
-  
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  products     Product[]
 
-  @@unique([sellerId])
   @@index([name])
   @@map("sellers")
 }
 
 model Review {
-  id          String   @id @default(cuid())
-  
-  reviewId    String
-  title       String?
-  body        String?  @db.Text
-  rating      Int
-  
-  authorName  String?
-  authorId    String?
-  
-  verified    Boolean? @default(false)
-  reviewDate  DateTime?
-  
-  helpfulVotes Int     @default(0)
-  
-  images      String[] @default([])
-  videos      String[] @default([])
-  
-  variant     String?
-  
-  productId   String
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  
-  firstSeenAt DateTime @default(now())
-  createdAt   DateTime @default(now())
+  id           String    @id @default(cuid())
+  reviewId     String
+  title        String?
+  body         String?
+  rating       Int
+  authorName   String?
+  authorId     String?
+  verified     Boolean?  @default(false)
+  reviewDate   DateTime?
+  helpfulVotes Int       @default(0)
+  images       String[]  @default([])
+  videos       String[]  @default([])
+  variant      String?
+  productId    String
+  firstSeenAt  DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([reviewId, productId])
   @@index([productId])
@@ -138,15 +111,13 @@ model Review {
 }
 
 model PriceHistory {
-  id        String   @id @default(cuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  
-  price     Decimal  @db.Decimal(10, 2)
-  currency  String   @default("USD")
-  listPrice Decimal? @db.Decimal(10, 2)
-  
+  id         String   @id @default(cuid())
+  productId  String
+  price      Decimal  @db.Decimal(10, 2)
+  currency   String   @default("USD")
+  listPrice  Decimal? @db.Decimal(10, 2)
   recordedAt DateTime @default(now())
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId])
   @@index([productId, recordedAt])
@@ -155,56 +126,24 @@ model PriceHistory {
 }
 
 model ParseJob {
-  id          String   @id @default(cuid())
-  name        String
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id])
-  
-  config      Json?    @db.JsonB
-  
-  status      ParseJobStatus @default(PENDING)
-  startedAt   DateTime?
-  completedAt DateTime?
-  errorMessage String?  @db.Text
-  
-  productsFound   Int @default(0)
-  productsParsed  Int @default(0)
-  reviewsParsed   Int @default(0)
-  
-  parseRuns   ProductParseRun[]
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String         @id @default(cuid())
+  name           String
+  categoryId     String
+  config         Json?
+  status         ParseJobStatus @default(PENDING)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  errorMessage   String?
+  productsFound  Int            @default(0)
+  productsParsed Int            @default(0)
+  reviewsParsed  Int            @default(0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  category       Category       @relation(fields: [categoryId], references: [id])
 
   @@index([categoryId])
   @@index([status])
   @@map("parse_jobs")
-}
-
-model ProductParseRun {
-  id        String   @id @default(cuid())
-  jobId     String
-  job       ParseJob @relation(fields: [jobId], references: [id])
-  
-  productId String
-  product   Product  @relation(fields: [productId], references: [id])
-  
-  status    ParseRunStatus @default(PENDING)
-  reviewsFound  Int @default(0)
-  reviewsAdded  Int @default(0)
-  
-  startedAt DateTime?
-  completedAt DateTime?
-  durationMs Int?
-  errorMessage String? @db.Text
-  
-  createdAt DateTime @default(now())
-
-  @@unique([jobId, productId])
-  @@index([jobId])
-  @@index([productId])
-  @@index([status])
-  @@map("product_parse_runs")
 }
 
 enum ParseJobStatus {
@@ -213,36 +152,4 @@ enum ParseJobStatus {
   COMPLETED
   FAILED
   CANCELLED
-}
-
-enum ParseRunStatus {
-  PENDING
-  RUNNING
-  COMPLETED
-  FAILED
-  SKIPPED
-}
-
-model ParseLog {
-  id        String   @id @default(cuid())
-  level     LogLevel
-  message   String   @db.Text
-  context   Json?    @db.JsonB
-  
-  jobId     String?
-  productId String?
-  
-  createdAt DateTime @default(now())
-
-  @@index([level])
-  @@index([createdAt])
-  @@index([jobId])
-  @@map("parse_logs")
-}
-
-enum LogLevel {
-  DEBUG
-  INFO
-  WARN
-  ERROR
 }
