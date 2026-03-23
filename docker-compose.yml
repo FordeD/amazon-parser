@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: amazon-parser-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: amazon_parser
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d amazon_parser"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - amazon-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: amazon-parser-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"   # AMQP port
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - amazon-network
+
+  api-service:
+    build:
+      context: .
+      dockerfile: api-service/Dockerfile
+    container_name: amazon-parser-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - amazon-network
+    volumes:
+      - ./prisma:/app/prisma
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/jobs || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  parser-service:
+    build:
+      context: .
+      dockerfile: parser-service/Dockerfile
+    container_name: amazon-parser-parser
+    restart: unless-stopped
+    depends_on:
+      api-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - amazon-network
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  amazon-network:
+    driver: bridge

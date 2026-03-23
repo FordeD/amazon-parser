@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+api-service/node_modules/
+parser-service/node_modules/
+.pnp
+.pnp.js
+
+# Build
+dist/
+api-service/dist/
+parser-service/dist/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Prisma
+prisma/migrations/
+
+# Temporary
+tmp/
+temp/
+
+# Docker
+*.pid
+*.seed
+*.pid.lock

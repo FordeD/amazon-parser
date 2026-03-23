@@ -1,0 +1,72 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 OPR/127.0.0.0 (Edition Yx GX)" version="29.6.4">
+  <diagram id="za1UInTRse4rd1WLi_WT" name="Страница-1">
+    <mxGraphModel dx="2560" dy="1836" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cat" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;categories&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ name : TEXT&lt;br&gt;+ slug : TEXT (UNIQUE)&lt;br&gt;+ amazonUrl : TEXT&lt;br&gt;+ parentId : TEXT (FK)&lt;br&gt;+ createdAt : TIMESTAMP&lt;br&gt;+ updatedAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="140" width="220" x="-460" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="prod" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;products&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ asin : TEXT (UNIQUE)&lt;br&gt;+ title : TEXT&lt;br&gt;+ description : TEXT&lt;br&gt;+ brand : TEXT&lt;br&gt;+ manufacturer : TEXT&lt;br&gt;+ currentPrice : DECIMAL(10,2)&lt;br&gt;+ currency : TEXT&lt;br&gt;+ listPrice : DECIMAL(10,2)&lt;br&gt;+ discountPercent : INT&lt;br&gt;+ avgRating : DECIMAL(3,2)&lt;br&gt;+ ratingsTotal : INT&lt;br&gt;+ reviewsTotal : INT&lt;br&gt;+ inStock : BOOLEAN&lt;br&gt;+ availability : TEXT&lt;br&gt;+ mainImage : TEXT&lt;br&gt;+ images : TEXT[]&lt;br&gt;+ features : TEXT[]&lt;br&gt;+ specifications : JSON&lt;br&gt;+ categoryId : TEXT (FK)&lt;br&gt;+ sellerId : TEXT (FK)&lt;br&gt;+ amazonUrl : TEXT&lt;br&gt;+ firstSeenAt : TIMESTAMP&lt;br&gt;+ lastParsedAt : TIMESTAMP&lt;br&gt;+ createdAt : TIMESTAMP&lt;br&gt;+ updatedAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="340" width="280" x="310" y="-160" as="geometry" />
+        </mxCell>
+        <mxCell id="seller" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;sellers&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ name : TEXT&lt;br&gt;+ sellerId : TEXT (UNIQUE)&lt;br&gt;+ amazonUrl : TEXT&lt;br&gt;+ rating : DECIMAL(3,2)&lt;br&gt;+ ratingsCount : INT&lt;br&gt;+ createdAt : TIMESTAMP&lt;br&gt;+ updatedAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="140" width="200" x="720" y="-200" as="geometry" />
+        </mxCell>
+        <mxCell id="review" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;reviews&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ reviewId : TEXT&lt;br&gt;+ title : TEXT&lt;br&gt;+ body : TEXT&lt;br&gt;+ rating : INT&lt;br&gt;+ authorName : TEXT&lt;br&gt;+ authorId : TEXT&lt;br&gt;+ verified : BOOLEAN&lt;br&gt;+ reviewDate : TIMESTAMP&lt;br&gt;+ helpfulVotes : INT&lt;br&gt;+ images : TEXT[]&lt;br&gt;+ videos : TEXT[]&lt;br&gt;+ variant : TEXT&lt;br&gt;+ productId : TEXT (FK)&lt;br&gt;+ firstSeenAt : TIMESTAMP&lt;br&gt;+ createdAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="240" width="240" x="330" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="price" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;price_history&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ productId : TEXT (FK)&lt;br&gt;+ price : DECIMAL(10,2)&lt;br&gt;+ currency : TEXT&lt;br&gt;+ listPrice : DECIMAL(10,2)&lt;br&gt;+ recordedAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="140" width="220" x="-140" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="job" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;parse_jobs&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ name : TEXT&lt;br&gt;+ categoryId : TEXT (FK)&lt;br&gt;+ config : JSON&lt;br&gt;+ status : ENUM&lt;br&gt;+ startedAt : TIMESTAMP&lt;br&gt;+ completedAt : TIMESTAMP&lt;br&gt;+ errorMessage : TEXT&lt;br&gt;+ productsFound : INT&lt;br&gt;+ productsParsed : INT&lt;br&gt;+ reviewsParsed : INT&lt;br&gt;+ createdAt : TIMESTAMP&lt;br&gt;+ updatedAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="200" width="220" x="660" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="run" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;product_parse_runs&lt;/b&gt;&lt;br&gt;─────────────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ jobId : TEXT (FK)&lt;br&gt;+ productId : TEXT (FK)&lt;br&gt;+ status : ENUM&lt;br&gt;+ reviewsFound : INT&lt;br&gt;+ reviewsAdded : INT&lt;br&gt;+ startedAt : TIMESTAMP&lt;br&gt;+ completedAt : TIMESTAMP&lt;br&gt;+ durationMs : INT&lt;br&gt;+ errorMessage : TEXT&lt;br&gt;+ createdAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="200" width="220" x="1120" y="-10" as="geometry" />
+        </mxCell>
+        <mxCell id="log" parent="1" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;" value="&lt;b&gt;parse_logs&lt;/b&gt;&lt;br&gt;─────────────&lt;br&gt;+ id : TEXT (PK)&lt;br&gt;+ level : ENUM&lt;br&gt;+ message : TEXT&lt;br&gt;+ context : JSON&lt;br&gt;+ jobId : TEXT&lt;br&gt;+ productId : TEXT&lt;br&gt;+ createdAt : TIMESTAMP" vertex="1">
+          <mxGeometry height="140" width="200" x="310" y="-413" as="geometry" />
+        </mxCell>
+        <mxCell id="cat-prod" edge="1" parent="1" source="cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.25;entryX=0;entryY=0.1;jettySize=auto;orthogonalLoop=1;" target="prod" value="1:N">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-210" y="365" />
+              <mxPoint x="-210" y="-126" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cat-job" edge="1" parent="1" source="cat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.75;entryX=0.25;entryY=1;jettySize=auto;orthogonalLoop=1;entryDx=0;entryDy=0;" target="job" value="1:N">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="435" />
+              <mxPoint x="210" y="730" />
+              <mxPoint x="715" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="seller-prod" edge="1" parent="1" source="seller" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.75;entryX=1;entryY=0.2;jettySize=auto;orthogonalLoop=1;" target="prod" value="1:N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="prod-review" edge="1" parent="1" source="prod" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;jettySize=auto;orthogonalLoop=1;" target="review" value="1:N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="prod-price" edge="1" parent="1" source="prod" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=0;exitY=0.75;entryX=1;entryY=0.25;jettySize=auto;orthogonalLoop=1;" target="price" value="1:N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="job-run" edge="1" parent="1" source="job" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.25;jettySize=auto;orthogonalLoop=1;" target="run" value="1:N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="prod-run" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;exitX=1;exitY=0.9;entryX=0;entryY=0.75;jettySize=auto;orthogonalLoop=1;" value="1:N">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" />
+            </Array>
+            <mxPoint x="590" y="2.2737367544323206e-13" as="sourcePoint" />
+            <mxPoint x="1120" y="-6" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
